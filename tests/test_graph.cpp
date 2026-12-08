@@ -135,10 +135,7 @@ TEST_CASE("Graph shortest path returns a valid route") {
     graph.addEdge("C", "D", 1);
 
     auto path = graph.shortestPath("A", "D");
-    REQUIRE_FALSE(path.empty());
-    REQUIRE(path.front() == "A");
-    REQUIRE(path.back() == "D");
-    REQUIRE((path.size() == 3u || path.size() == 2u));
+    REQUIRE(path == std::vector<std::string>({"A", "B", "D"}));
 }
 
 TEST_CASE("Graph handles multiple edges and weighted paths") {
@@ -154,6 +151,35 @@ TEST_CASE("Graph handles multiple edges and weighted paths") {
     REQUIRE(graph.weight("B", "C") == 1);
     REQUIRE(graph.hasPath("A", "C"));
     REQUIRE(graph.shortestPath("A", "C").size() == 2u);
+}
+
+TEST_CASE("Graph shortest path minimizes total weight") {
+    Graph graph;
+    for (const auto& vertex : {"A", "B", "C", "D"}) {
+        graph.addVertex(vertex);
+    }
+    graph.addEdge("A", "B", 2);
+    graph.addEdge("B", "D", 2);
+    graph.addEdge("A", "C", 1);
+    graph.addEdge("C", "B", -1);
+    graph.addEdge("C", "D", 8);
+
+    REQUIRE(graph.shortestPath("A", "D") ==
+            std::vector<std::string>({"A", "C", "B", "D"}));
+    REQUIRE(graph.shortestPath("B", "B") == std::vector<std::string>({"B"}));
+    REQUIRE(graph.shortestPath("Z", "B").empty());
+}
+
+TEST_CASE("Graph shortest path reports reachable negative cycles") {
+    Graph graph;
+    graph.addEdge("A", "B", 1);
+    graph.addEdge("B", "C", -3);
+    graph.addEdge("C", "B", 1);
+    graph.addEdge("A", "D", 4);
+
+    REQUIRE_THROWS_AS(graph.shortestPath("A", "C"), std::domain_error);
+    REQUIRE(graph.shortestPath("A", "D") == std::vector<std::string>({"A", "D"}));
+    REQUIRE_NOTHROW(graph.shortestPath("Z", "C"));
 }
 
 TEST_CASE("Graph edge removal and vertex removal reject missing values") {
